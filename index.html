@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Caça-Palavras❤️</title>
+  <style>
+    :root{--bg:#ffeff3;--card:#ffd6df;--accent:#ff4d6d;--found:#ff8fa3;--text:#80273b}
+    *{box-sizing:border-box}
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;margin:0;background:linear-gradient(180deg,#ffe6ea 0%, #ffd6df 100%);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden}
+    .heart{position:fixed;top:-10px;color:#ff4d6d;font-size:20px;animation:float 10s linear infinite;opacity:0.8}
+    @keyframes float{0%{transform:translateY(0) rotate(0deg);}100%{transform:translateY(100vh) rotate(360deg);opacity:0;}}
+    .app{width:100%;max-width:980px;background:linear-gradient(180deg,rgba(255,255,255,0.4),transparent);border-radius:12px;padding:20px;box-shadow:0 8px 30px rgba(255,77,109,0.4)}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+    h1{font-size:22px;margin:0;color:#ff4d6d}
+    .controls{display:flex;gap:8px;align-items:center}
+    .controls button, .controls select{background:#ff8fa3;border:none;color:white;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:600;transition:0.3s}
+    .controls button:hover{background:#ff4d6d}
+    .wrap{display:grid;grid-template-columns:1fr 280px;gap:18px}
+    .board{background:rgba(255,255,255,0.4);padding:12px;border-radius:8px;display:flex;align-items:center;justify-content:center}
+    .grid{display:grid;gap:4px;touch-action:none;user-select:none}
+    .cell{width:36px;height:36px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.7);border-radius:6px;font-weight:700;cursor:pointer;transition:0.2s}
+    .cell.selected{background:linear-gradient(90deg,rgba(255,77,109,0.25),rgba(255,143,163,0.25));outline:2px solid rgba(255,77,109,0.25)}
+    .cell.found{background:linear-gradient(90deg,rgba(255,143,163,0.5),rgba(255,77,109,0.3));color:#fff;font-weight:900}
+    .sidebar{background:rgba(255,255,255,0.4);padding:12px;border-radius:8px;height:100%}
+    .words{display:flex;flex-direction:column;gap:6px;max-height:420px;overflow:auto;padding-right:6px}
+    .word{padding:8px;border-radius:6px;border:1px dashed rgba(255,77,109,0.3);display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.5)}
+    .word.found{background:linear-gradient(90deg,rgba(255,143,163,0.6),transparent);text-decoration:line-through;color:#ff4d6d}
+    footer{display:flex;justify-content:space-between;margin-top:12px;align-items:center}
+    .hint{font-size:13px;color:rgba(128,39,59,0.8)}
+    @media (max-width:880px){.wrap{grid-template-columns:1fr;}.sidebar{order:2}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>💖 Caça-Picas 💖</h1>
+      <div class="controls">
+        <button id="new">Novo</button>
+        <button id="reset">Resetar</button>
+        <button id="showAll">Mostrar</button>
+      </div>
+    </header>
+    <div class="wrap">
+      <div class="board">
+        <div id="grid" class="grid"></div>
+      </div>
+      <aside class="sidebar">
+        <strong>Palavras</strong>
+        <div class="words" id="wordsList"></div>
+        <footer>
+          <div class="hint" id="status">Encontre todas as palavras do amor ❤️</div>
+        </footer>
+      </aside>
+    </div>
+  </div>
+  <script>
+    const defaultWords = ["BILADA","OVERCOOKED","AMOR","GATOS","JOGOS","REFRI","BOLINHODEQUEIJO","PANQUECA","AMORZINHO","PRESENTE","TEAMO","CU","METAFETAMINA"]
+    const gridEl=document.getElementById('grid'),wordsListEl=document.getElementById('wordsList'),newBtn=document.getElementById('new'),resetBtn=document.getElementById('reset'),showAllBtn=document.getElementById('showAll'),statusEl=document.getElementById('status')
+    let SIZE=18,words=[...defaultWords],matrix=[],placed=[]
+    function randInt(n){return Math.floor(Math.random()*n)}
+    function randLetter(){const s='ABCDEFGHIJKLMNOPQRSTUVWXYZ';return s[randInt(s.length)]}
+    const DIRS=[[0,1],[1,0],[0,-1],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]]
+    function makeMatrix(n){return Array.from({length:n},()=>Array.from({length:n},()=>''))}
+    function placeWord(mat,word){const n=mat.length,letters=word.split('');for(let a=0;a<300;a++){const dir=DIRS[randInt(DIRS.length)],r=randInt(n),c=randInt(n),endR=r+dir[0]*(letters.length-1),endC=c+dir[1]*(letters.length-1);if(endR<0||endR>=n||endC<0||endC>=n)continue;let ok=true;for(let i=0;i<letters.length;i++){const rr=r+dir[0]*i,cc=c+dir[1]*i,cur=mat[rr][cc];if(cur!==''&&cur!==letters[i]){ok=false;break}}if(!ok)continue;const positions=[];for(let i=0;i<letters.length;i++){const rr=r+dir[0]*i,cc=c+dir[1]*i;mat[rr][cc]=letters[i];positions.push({r:rr,c:cc})}return positions}return null}
+    function fillRandom(mat){for(let r=0;r<mat.length;r++)for(let c=0;c<mat.length;c++)if(!mat[r][c])mat[r][c]=randLetter()}
+    function build(){matrix=makeMatrix(SIZE);placed=[];const sorted=[...words].sort((a,b)=>b.length-a.length);for(const w of sorted){const word=w.toUpperCase().replace(/\s+/g,'');const pos=placeWord(matrix,word);if(pos)placed.push({word,positions:pos,found:false})}fillRandom(matrix);renderGrid();renderWords();statusEl.textContent=`Palavras a encontrar: ${placed.length}`}
+    function renderGrid(){gridEl.innerHTML='';gridEl.style.gridTemplateColumns=`repeat(${SIZE},36px)`;gridEl.style.gridTemplateRows=`repeat(${SIZE},36px)`;for(let r=0;r<SIZE;r++){for(let c=0;c<SIZE;c++){const cell=document.createElement('div');cell.className='cell';cell.dataset.r=r;cell.dataset.c=c;cell.textContent=matrix[r][c];gridEl.appendChild(cell)}}}
+    function renderWords(){wordsListEl.innerHTML='';for(const p of placed){const el=document.createElement('div');el.className='word';el.dataset.word=p.word;el.innerHTML=`<span>${p.word}</span>`;if(p.found)el.classList.add('found');wordsListEl.appendChild(el)}}
+    let selecting=false,currentSelection=[]
+    function coordsFromEl(el){return{r:parseInt(el.dataset.r),c:parseInt(el.dataset.c)}}
+    function elFromCoords(r,c){return gridEl.querySelector(`.cell[data-r='${r}'][data-c='${c}']`)}
+    function startSelect(e){selecting=true;currentSelection=[];const el=e.target.closest('.cell');if(!el)return;const pos=coordsFromEl(el);addToSelection(pos.r,pos.c)}
+    function moveSelect(e){if(!selecting)return;const touch=e.touches?e.touches[0]:e;const el=document.elementFromPoint(touch.clientX,touch.clientY);const cell=el?el.closest('.cell'):null;if(!cell)return;const{r,c}=coordsFromEl(cell);const last=currentSelection[currentSelection.length-1];if(!last||last.r!==r||last.c!==c)addToSelection(r,c)}
+    function endSelect(e){selecting=false;checkSelection();clearSelectionVisual()}
+    function addToSelection(r,c){if(currentSelection.some(p=>p.r===r&&p.c===c))return;currentSelection.push({r,c});const el=elFromCoords(r,c);if(el)el.classList.add('selected')}
+    function clearSelectionVisual(){gridEl.querySelectorAll('.cell.selected').forEach(x=>x.classList.remove('selected'));currentSelection=[]}
+    function checkSelection(){if(currentSelection.length===0)return;const forward=currentSelection.map(p=>matrix[p.r][p.c]).join('');const backward=forward.split('').reverse().join('');for(const p of placed){if(p.found)continue;if(forward===p.word||backward===p.word){p.found=true;for(const pos of p.positions){const el=elFromCoords(pos.r,pos.c);if(el)el.classList.add('found')}renderWords();updateStatus();return}}}
+    function updateStatus(){const total=placed.length,found=placed.filter(p=>p.found).length;statusEl.textContent=`${found} / ${total} encontrados`;if(found===total)statusEl.textContent=`🎉 Parabéns! Você encontrou todas as palavras do amor! ❤️`}
+    gridEl.addEventListener('mousedown',startSelect);gridEl.addEventListener('touchstart',startSelect);window.addEventListener('mousemove',moveSelect);window.addEventListener('touchmove',moveSelect,{passive:false});window.addEventListener('mouseup',endSelect);window.addEventListener('touchend',endSelect)
+    newBtn.addEventListener('click',()=>build());resetBtn.addEventListener('click',()=>{placed.forEach(p=>p.found=false);document.querySelectorAll('.cell.found').forEach(x=>x.classList.remove('found'));renderWords();updateStatus()});showAllBtn.addEventListener('click',()=>{placed.forEach(p=>{if(!p.found){p.found=true;for(const pos of p.positions){elFromCoords(pos.r,pos.c).classList.add('found')}}});renderWords();updateStatus()});gridEl.addEventListener('click',e=>{const cell=e.target.closest('.cell');if(!cell)return;currentSelection=[coordsFromEl(cell)];checkSelection();clearSelectionVisual()});
+    function createHearts(){for(let i=0;i<20;i++){const heart=document.createElement('div');heart.className='heart';heart.textContent='❤';heart.style.left=Math.random()*100+'vw';heart.style.animationDuration=5+Math.random()*5+'s';heart.style.fontSize=14+Math.random()*18+'px';document.body.appendChild(heart);setTimeout(()=>heart.remove(),10000)}}
+    setInterval(createHearts,1000)
+    build()
+  </script>
+</body>
+</html>
